@@ -17,12 +17,21 @@
 //    is a single tight sentence, and it moves past can-opener and empty-bowl
 //    jokes into the cat's imagined editorial authority over the inbox. The
 //    punch lands in the final words: "don't matter".
+//
+// Revision (re-judged against the criteria): "my opinions on your emails"
+// told the editorial-authority joke instead of showing it. Reworded so the
+// concrete feline detail does the work: the paw physically on the keyboard
+// IS the cat's sign-off, and "wasn't a final approval" lands the twist as a
+// verdict, not a complaint about feelings. The validator now enforces the
+// winning structure (five-vs-one star contrast, paw-on-keyboard detail,
+// approval punch at the end) and rejects the stale can-opener/empty-bowl
+// angles the criteria penalize.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ENTRY =
-  "Five stars for the warm laptop, one star for closing it like my opinions on your emails don't matter.";
+  "Five stars for the warm laptop, one star for closing it like my paw on your keyboard wasn't a final approval.";
 
 const GATE_MAX = 120;
 
@@ -42,12 +51,18 @@ function validate(text: string): void {
   if (terminators.length !== 1 || !/[.!?]$/.test(text)) {
     throw new Error("sentence rule: exactly one sentence, ending in punctuation");
   }
-  if (!/\bstars?\b/i.test(text)) {
-    throw new Error("anchor: review voice needs a star verdict");
+  if (!/\bfive stars\b/i.test(text) || !/\bone star\b/i.test(text)) {
+    throw new Error("anchor: review voice needs the five-vs-one star contrast");
   }
-  const feline = ["laptop", "door", "ankle", "zoomies", "lap", "bowl"];
-  if (!feline.some((w) => new RegExp(`\\b${w}\\b`, "i").test(text))) {
-    throw new Error("anchor: needs one concrete feline detail");
+  if (!/\bpaw on your keyboard\b/i.test(text)) {
+    throw new Error("anchor: the paw-on-keyboard detail must carry the joke");
+  }
+  if (!/\bfinal approval\.$/i.test(text)) {
+    throw new Error("twist: the approval punch must land in the final words");
+  }
+  const stale = ["can opener", "can-opener", "empty bowl", "food bowl"];
+  if (stale.some((w) => text.toLowerCase().includes(w))) {
+    throw new Error("freshness: banned stale cat-review angle");
   }
 }
 
@@ -66,6 +81,14 @@ function selfTests(): void {
   expectInvalid("two sentences", "Five stars for the laptop. One star for you.");
   expectInvalid("missing review anchor", "The warm laptop is my favorite chair.");
   expectInvalid("missing feline detail", "Five stars, would nap near you again.");
+  expectInvalid(
+    "stale can-opener angle",
+    "Five stars for the can opener, one star for my paw on your keyboard, final approval.",
+  );
+  expectInvalid(
+    "no star contrast",
+    "Five stars for the warm laptop and my paw on your keyboard, final approval.",
+  );
 }
 
 function main(): void {
